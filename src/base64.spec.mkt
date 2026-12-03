@@ -1,0 +1,35 @@
+/// RFC 4648 alphabets and padding policies used by Iroha.
+pub enum Profile {
+    Standard,
+    UrlSafeNoPad,
+}
+
+/// Exact encoded length, or None if the size would overflow usize.
+pub fn encoded_len(size: usize, profile: Profile) -> Option<usize>
+    ensures match result {
+        Some(n) => n
+            == 4 * (size / 3)
+                + (if size % 3 == 0 {
+                    0
+                } else if profile == Profile::Standard {
+                    4
+                } else {
+                    size % 3 + 1
+                }),
+        None => true,
+    };
+
+/// Write the canonical encoding to the beginning of output, returning the number written.
+pub fn encode(input: &[u8], output: &mut [u8], profile: Profile) -> Option<usize>
+    ensures match result {
+        Some(n) => n <= output.len() && forall |i in n..output.len()| output[i] == old(output)[i],
+        None => output == old(output),
+    };
+
+/// Decode one complete canonical string. Invalid bytes, padding, unused tail bits
+/// or insufficient capacity leave all of output intact.
+pub fn decode(input: &[u8], output: &mut [u8], profile: Profile) -> Option<usize>
+    ensures match result {
+        Some(n) => n <= output.len() && forall |i in n..output.len()| output[i] == old(output)[i],
+        None => output == old(output),
+    };
